@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { generateRO32 } from "@/lib/ro32";
+import LZString from "lz-string";
 
 const initialGroups = {
   A: ["Mexico", "South Africa", "South Korea", "Czech Republic"],
@@ -178,6 +179,167 @@ export default function Home() {
   const [final, setFinal]           = useState([]);
   const [champion, setChampion]     = useState(null);
 
+  // 💾 LOAD SAVED DATA
+useEffect(() => {
+  const saved = localStorage.getItem("wc2026");
+
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+
+      setSelections(data.selections || {});
+      setThirdSelections(data.thirdSelections || []);
+      setRo32Winners(data.ro32Winners || Array(16).fill(null));
+      setR16Winners(data.r16Winners || Array(8).fill(null));
+      setQfWinners(data.qfWinners || Array(4).fill(null));
+      setSfWinners(data.sfWinners || Array(2).fill(null));
+      setChampion(data.champion || null);
+
+      if (data.round32) setRound32(data.round32);
+      if (data.r16Pairings) setR16Pairings(data.r16Pairings);
+      if (data.r16) setR16(data.r16);
+      if (data.qf) setQf(data.qf);
+      if (data.sf) setSf(data.sf);
+      if (data.final) setFinal(data.final);
+
+      if (data.stage) setStage(data.stage);
+    } catch (e) {
+      console.error("Load failed");
+    }
+  }
+}, []);
+
+// 💾 SAVE DATA
+useEffect(() => {
+  const data = {
+    selections,
+    thirdSelections,
+    ro32Winners,
+    r16Winners,
+    qfWinners,
+    sfWinners,
+    champion,
+    round32,
+    r16Pairings,
+    r16,
+    qf,
+    sf,
+    final,
+    stage,
+  };
+
+  localStorage.setItem("wc2026", JSON.stringify(data));
+}, [
+  selections,
+  thirdSelections,
+  ro32Winners,
+  r16Winners,
+  qfWinners,
+  sfWinners,
+  champion,
+  round32,
+  r16Pairings,
+  r16,
+  qf,
+  sf,
+  final,
+  stage,
+]);
+// 🔗 LOAD FROM SHARE LINK
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  const encoded = params.get("data");
+
+  if (encoded) {
+    try {
+      const decompressed = LZString.decompressFromEncodedURIComponent(encoded);
+      const data = JSON.parse(decompressed);
+
+      setSelections(data.selections || {});
+      setThirdSelections(data.thirdSelections || []);
+      setRo32Winners(data.ro32Winners || Array(16).fill(null));
+      setR16Winners(data.r16Winners || Array(8).fill(null));
+      setQfWinners(data.qfWinners || Array(4).fill(null));
+      setSfWinners(data.sfWinners || Array(2).fill(null));
+      setChampion(data.champion || null);
+
+      if (data.round32) setRound32(data.round32);
+      if (data.r16Pairings) setR16Pairings(data.r16Pairings);
+      if (data.r16) setR16(data.r16);
+      if (data.qf) setQf(data.qf);
+      if (data.sf) setSf(data.sf);
+      if (data.final) setFinal(data.final);
+
+      setStage(data.stage || "knockout");
+    } catch (e) {
+      console.error("Invalid share link");
+    }
+  }
+}, []);
+// 🔗 SHARE FUNCTION
+const handleShare = () => {
+  try {
+    const compressed = LZString.compressToEncodedURIComponent(
+      JSON.stringify({
+        selections,
+        thirdSelections,
+        ro32Winners,
+        r16Winners,
+        qfWinners,
+        sfWinners,
+        champion,
+        round32,
+        r16Pairings,
+        r16,
+        qf,
+        sf,
+        final,
+        stage
+      })
+    );
+    
+    const url = `${window.location.origin}?data=${compressed}`;
+    navigator.clipboard.writeText(url);
+
+    alert("🔥 Link copied! Share your bracket");
+  } catch (e) {
+    console.error("Share failed");
+  }
+};
+// 🔄 RESET EVERYTHING
+const handleReset = () => {
+  const confirmReset = confirm("Are you sure you want to reset everything?");
+
+  if (!confirmReset) return;
+
+  // Clear localStorage
+  localStorage.removeItem("wc2026");
+
+  // Reset all state
+  const resetSelections = {};
+  Object.keys(initialGroups).forEach((g) => (resetSelections[g] = []));
+
+  setSelections(resetSelections);
+  setThirdSelections([]);
+
+  setRound32([]);
+  setR16Pairings([]);
+
+  setRo32Winners(Array(16).fill(null));
+  setR16([]);
+  setR16Winners(Array(8).fill(null));
+
+  setQf([]);
+  setQfWinners(Array(4).fill(null));
+
+  setSf([]);
+  setSfWinners(Array(2).fill(null));
+
+  setFinal([]);
+  setChampion(null);
+
+  setStage("groups");
+};
   /* ── GROUP STAGE ── */
   const handleClick = (group, team) => {
     const current = selections[group];
@@ -391,6 +553,23 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-black text-white p-6">
         <Nav />
+        <div className="flex gap-3 mb-4">
+  <button
+    onClick={handleShare}
+    className="px-4 py-2 bg-green-600 hover:bg-green-500 rounded font-bold"
+  >
+    🔗 Share My Bracket
+  </button>
+
+  <button
+    onClick={handleReset}
+    className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded font-bold"
+  >
+    🔄 Reset
+  </button>
+</div>
+        <div className="mb-4">
+</div>
         <h1 className="text-3xl mb-2 font-bold">Tournament Bracket</h1>
         <p className="text-gray-400 mb-6 text-sm">
           Click a team in each match to advance them. Bracket follows official FIFA 2026 structure.
