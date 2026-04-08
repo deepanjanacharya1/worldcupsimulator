@@ -24,3 +24,33 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 🔥 Bracket Lines */
+.bracket-container {
+  position: relative;
+}
+
+.bracket-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* 🔥 Animation */
+.match-box {
+  transition: all 0.25s ease;
+}
+
+.match-box:hover {
+  transform: scale(1.05);
+}
+
+.winner {
+  animation: pop 0.25s ease;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.95); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
