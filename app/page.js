@@ -195,12 +195,44 @@ useEffect(() => {
       setSfWinners(data.sfWinners || Array(2).fill(null));
       setChampion(data.champion || null);
 
-      if (data.round32) setRound32(data.round32);
-      if (data.r16Pairings) setR16Pairings(data.r16Pairings);
-      if (data.r16) setR16(data.r16);
-      if (data.qf) setQf(data.qf);
-      if (data.sf) setSf(data.sf);
-      if (data.final) setFinal(data.final);
+      // 🔥 REBUILD BRACKET FROM MINIMAL DATA
+const result = generateRO32(data.selections, data.thirdSelections);
+
+setRound32(result.matches);
+setR16Pairings(result.r16Pairings);
+
+// rebuild R16
+const rebuiltR16 = result.r16Pairings.map(({ feedFrom }) => ({
+  home: data.ro32Winners[feedFrom[0]] || null,
+  away: data.ro32Winners[feedFrom[1]] || null,
+}));
+
+setR16(rebuiltR16);
+
+// rebuild QF
+const rebuiltQF = [];
+for (let i = 0; i < data.r16Winners.length; i += 2) {
+  rebuiltQF.push({
+    home: data.r16Winners[i] || null,
+    away: data.r16Winners[i + 1] || null,
+  });
+}
+setQf(rebuiltQF);
+
+// rebuild SF
+const rebuiltSF = [];
+for (let i = 0; i < data.qfWinners.length; i += 2) {
+  rebuiltSF.push({
+    home: data.qfWinners[i] || null,
+    away: data.qfWinners[i + 1] || null,
+  });
+}
+setSf(rebuiltSF);
+
+// rebuild FINAL
+if (data.sfWinners.filter(Boolean).length === 2) {
+  setFinal([{ home: data.sfWinners[0], away: data.sfWinners[1] }]);
+}
 
       if (data.stage) setStage(data.stage);
     } catch (e) {
@@ -287,14 +319,7 @@ const handleShare = () => {
         r16Winners,
         qfWinners,
         sfWinners,
-        champion,
-        round32,
-        r16Pairings,
-        r16,
-        qf,
-        sf,
-        final,
-        stage
+        champion
       })
     );
     
